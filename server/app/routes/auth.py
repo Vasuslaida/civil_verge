@@ -55,7 +55,20 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
 @router.post("/login")
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == form_data.username).first()
-    if not user or not verify_password(form_data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid username or password")
+
+    if user:
+        password_valid = verify_password(
+            form_data.password,
+            user.password_hash
+        )
+    else:
+        password_valid = False
+
+    if not password_valid:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password"
+        )
+
     token = create_token(user)
     return {"access_token": token, "token_type": "bearer"}
